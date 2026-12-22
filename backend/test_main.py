@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import main
 from main import app, calculate_cost
 
 client = TestClient(app)
@@ -214,3 +215,127 @@ def test_licensed_lender_data_preserves_flashpesa_trading_name():
     assert len(directory["providers"]) == 281
     assert flashpesa["trading_name"] == "FlashPesa"
     assert flashpesa["date_licensed"] == "2024-10-01"
+
+
+def test_scan_endpoint_returns_permission_analysis_and_deletes_temporary_apk(
+    monkeypatch,
+):
+    observed_path = None
+
+    def fake_analyze_apk(path):
+        nonlocal observed_path
+        observed_path = path
+        assert path.exists()
+        return {
+            "app_name": "Test app",
+            "package_name": "example.test",
+            "risk_score": 25,
+            "risk_level": "moderate",
+            "combination_bonus": 0,
+            "requested_permissions": ["android.permission.READ_CONTACTS"],
+            "flagged_permissions": [
+                {
+                    "permission": "android.permission.READ_CONTACTS",
+                    "short_name": "READ_CONTACTS",
+                    "score": 25,
+                    "explanation": "Can read contacts saved on the device.",
+                }
+            ],
+        }
+
+    monkeypatch.setattr(main, "analyze_apk", fake_analyze_apk)
+    response = client.post(
+        "/api/scan",
+        files={"file": ("sample.apk", b"temporary test content", "application/octet-stream")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["app_name"] == "Test app"
+    assert response.json()["risk_score"] == 25
+    assert observed_path is not None
+    assert not observed_path.exists()
+
+
+def test_scan_endpoint_reports_invalid_apk():
+    response = client.post(
+        "/api/scan",
+        files={"file": ("broken.apk", b"not an apk", "application/octet-stream")},
+    )
+
+    assert response.status_code == 400
+    assert "could not be parsed" in response.json()["detail"]
+
+
+def test_scan_endpoint_rejects_oversize_upload_and_deletes_temporary_file(monkeypatch):
+    created_paths = []
+    real_named_temporary_file = main.tempfile.NamedTemporaryFile
+
+    def track_temporary_file(*args, **kwargs):
+        temp_file = real_named_temporary_file(*args, **kwargs)
+        created_paths.append(Path(temp_file.name))
+        return temp_file
+
+    monkeypatch.setattr(main, "MAX_APK_SIZE_BYTES", 3)
+    monkeypatch.setattr(main.tempfile, "NamedTemporaryFile", track_temporary_file)
+    response = client.post(
+        "/api/scan",
+        files={"file": ("large.apk", b"more than three bytes", "application/octet-stream")},
+    )
+
+    assert response.status_code == 413
+    assert created_paths
+    assert all(not path.exists() for path in created_paths)
+
+
+def test_scan_upload_reads_one_megabyte_chunks_from_temporary_disk_file(monkeypatch):
+    from starlette.datastructures import UploadFile as StarletteUploadFile
+
+    read_sizes = []
+    original_read = StarletteUploadFile.read
+    payload = b"x" * (2 * 1024 * 1024 + 1)
+
+    async def track_read(upload, size=-1):
+        read_sizes.append(size)
+        return await original_read(upload, size)
+
+    def fake_analyze_apk(path):
+        assert path.is_file()
+        assert path.stat().st_size == len(payload)
+        return {
+            "app_name": "Test app",
+            "package_name": "example.test",
+            "risk_score": 0,
+            "risk_level": "low",
+            "combination_bonus": 0,
+            "requested_permissions": [],
+            "flagged_permissions": [],
+        }
+
+    monkeypatch.setattr(StarletteUploadFile, "read", track_read)
+    monkeypatch.setattr(main, "analyze_apk", fake_analyze_apk)
+    response = client.post(
+        "/api/scan",
+        files={"file": ("sample.apk", payload, "application/octet-stream")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["file_size_bytes"] == len(payload)
+    assert len(read_sizes) == 4
+    assert read_sizes == [1024 * 1024] * 4
+
+
+def test_scan_rate_limit_allows_thirty_uploads_per_minute_and_expires_old_entries():
+    main._upload_requests.clear()
+
+    assert all(main.allow_apk_upload(now=10) for _ in range(30))
+    assert not main.allow_apk_upload(now=11)
+    assert main.allow_apk_upload(now=70)
+
+
+def test_scan_rate_limit_rejects_before_form_file_parsing(monkeypatch):
+    monkeypatch.setattr(main, "allow_apk_upload", lambda: False)
+
+    response = client.post("/api/scan")
+
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "60"
