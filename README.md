@@ -2,7 +2,7 @@
 
 Hustler Shield is a mobile-first project to help Kenyan borrowers review a
 digital loan offer before installing an app or borrowing. It is an early MVP;
-the existing implementation currently provides a loan cost API.
+it includes a loan cost calculator and an APK permission review.
 
 ## Problem
 
@@ -25,10 +25,16 @@ specific lender. They contain no statistics.
 - Implemented: cost calculation API (`POST /api/cost`), health check
   (`GET /health`), licensed-directory status metadata
   (`GET /api/licensed-lenders/status`), and a mobile-first React + Vite shell
-  with an English/Swahili cost calculator.
-- Planned: PWA installability, APK permission scanner, lender-name matching,
-  optional AI explanation, and app reporting. Scan, Check, and Report
-  navigation currently leads to placeholders.
+  with an English/Swahili cost calculator and APK scanner
+  (`POST /api/scan`).
+- Planned: PWA installability, lender-name matching, optional AI explanation,
+  and app reporting. Check and Report currently show their available
+  directory information or a placeholder.
+- The scanner reads the APK manifest with Androguard and assigns a
+  heuristic permission-risk score only; it is not a malware scan or a
+  guarantee that an app is safe.
+  Uploads are limited to 50 MB, with a shared rate limit of 30 per minute
+  across each backend process.
 - The local provider data was extracted from the supplied directory PDF,
   updated September 29, 2026. It covers digital credit providers only. A
   missing match means “Not found in the CBK digital credit provider
@@ -41,7 +47,7 @@ specific lender. They contain no statistics.
 backend/   FastAPI API and tests
 data/      Local reference data (to be sourced and verified)
 docs/      Project documentation and fictional personas
-frontend/  Planned React + Vite PWA
+frontend/  React + Vite mobile-first web app
 ```
 
 ## Backend setup (PowerShell)
@@ -53,14 +59,14 @@ py -3.11 -m venv .venv
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-python -m uvicorn main:app --reload --app-dir backend
+python -m uvicorn main:app --reload --app-dir backend --no-access-log
 ```
 
 In another PowerShell window, run the tests:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python -m pytest backend\test_main.py -q
+python -m pytest backend -q
 ```
 
 The API is available at `http://127.0.0.1:8000`; its interactive API
@@ -83,12 +89,33 @@ backend URL before building.
 
 ## Privacy and limitations
 
-The scanner and report feature are not implemented yet, so their privacy
-behavior is not yet verified. The intended scanner behavior is to analyze an
-uploaded APK without retaining it. Do not upload sensitive files to this
-prototype. Loan cost calculations are estimates based only on the entered
-amounts and use simple annualisation; they do not include unentered charges,
-late fees, rollover fees, or compounding.
+APK uploads are read in 1 MiB chunks into a temporary disk file while the
+manifest is analyzed, then deleted on success or error. The endpoint does not
+load the entire APK into memory, and files are not stored by the app. No account
+or personal details are requested or stored; the scanner rate limit uses
+aggregate request timestamps rather than retaining client addresses. The
+development Uvicorn command disables access logs. A hosting provider may
+still process IP addresses or request metadata in its own technical logs, so
+check its retention and privacy settings before deploying. The upload limit
+is shared across all requests handled by each backend process; separate worker
+processes maintain separate limits. The scanner reports permissions declared
+in the manifest; its permission scoring is heuristic only, not a malware scan.
+It does not inspect runtime behavior or verify an APK signature.
+
+To create a safe test APK, create a tiny Android app you control in Android
+Studio, add a test permission such as
+`<uses-permission android:name="android.permission.READ_CONTACTS" />` inside
+its manifest, then select **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+Upload the resulting debug APK (usually
+`app\build\outputs\apk\debug\app-debug.apk`) to the local scanner; do not
+install it or upload a real lender APK containing private data. Alternatively,
+use an open-source sample APK only after checking its source and license.
+To regenerate the two ignored manifest-only scanner fixtures, run
+`.\.venv\Scripts\python.exe backend\tools\make_test_apk.py` from the repository
+root; this requires an Android SDK with `aapt` and a platform `android.jar`.
+Loan cost calculations are estimates based only on the entered amounts and
+use simple annualisation; they do not include unentered charges, late fees,
+rollover fees, instalments, or compounding.
 
 ## Fictional examples
 
