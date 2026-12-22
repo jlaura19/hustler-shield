@@ -52,7 +52,34 @@ const copy = {
     apiError: 'The calculator could not be reached. Check that the backend is running.',
     comingSoon: 'Coming in a later phase',
     scanTitle: 'Review app permissions',
-    scanDescription: 'APK scanning will be available in a later phase.',
+    scanDescription:
+      'Check the permissions declared in an APK before installing it.',
+    chooseApk: 'Choose an APK file',
+    scanButton: 'Analyze APK',
+    scanning: 'Uploading and analyzing APK…',
+    scanPrivacy:
+      'The APK is held temporarily for analysis and deleted immediately afterward. It is not stored. Hustler Shield collects no personal data; hosting providers may log technical connection metadata.',
+    scanLimit: 'Maximum file size: 50 MB.',
+    scanError: 'The APK could not be analyzed. Please check the file and try again.',
+    scanFileType: 'Choose a file ending in .apk.',
+    scanFileTooLarge: 'The APK must be 50 MB or smaller.',
+    scanResult: 'Permission review',
+    scanScore: 'Permission risk score',
+    permissionRisk: {
+      low: 'Low permission risk',
+      moderate: 'Moderate permission risk',
+      high: 'High permission risk',
+      very_high: 'Very high permission risk',
+    },
+    requestedPermissions: 'Permissions requested',
+    flaggedPermissions: 'Permissions to review',
+    noFlaggedPermissions: 'No recognized higher-risk permissions were found.',
+    scanCaution:
+      'This checks declared permissions only. It is not a malware scan or a guarantee that an app is safe.',
+    scanNoFile: 'Choose an APK file before starting the scan.',
+    scanUploadError: 'The upload limit was reached. Try again in a minute.',
+    permissionCombinationBonus:
+      'Contacts combined with SMS or call-history access add 10 heuristic points.',
     checkTitle: 'Check a lender',
     checkDescription: 'Lender directory checks will be available in a later phase.',
     listLastUpdated: 'List last updated:',
@@ -110,7 +137,34 @@ const copy = {
     apiError: 'Kikokotoo hakipatikani. Hakikisha seva ya nyuma inaendelea.',
     comingSoon: 'Itapatikana katika awamu ijayo',
     scanTitle: 'Kagua ruhusa za programu',
-    scanDescription: 'Kuchanganua APK kutapatikana katika awamu ijayo.',
+    scanDescription:
+      'Kagua ruhusa zilizotangazwa kwenye APK kabla ya kuisakinisha.',
+    chooseApk: 'Chagua faili ya APK',
+    scanButton: 'Changanua APK',
+    scanning: 'Inapakia na kuchanganua APK…',
+    scanPrivacy:
+      'APK huhifadhiwa kwa muda wa uchanganuzi pekee kisha hufutwa mara moja. Haihifadhiwi. Hustler Shield haikusanyi taarifa binafsi; mtoa huduma wa upangishaji anaweza kuhifadhi kumbukumbu za kiufundi za muunganisho.',
+    scanLimit: 'Ukubwa wa juu wa faili: MB 50.',
+    scanError: 'APK haikuweza kuchanganuliwa. Kagua faili na ujaribu tena.',
+    scanFileType: 'Chagua faili inayoishia na .apk.',
+    scanFileTooLarge: 'APK lazima iwe na ukubwa wa MB 150 au chini.',
+    scanResult: 'Ukaguzi wa ruhusa',
+    scanScore: 'Alama ya hatari ya ruhusa',
+    permissionRisk: {
+      low: 'Hatari ndogo ya ruhusa',
+      moderate: 'Hatari ya wastani ya ruhusa',
+      high: 'Hatari kubwa ya ruhusa',
+      very_high: 'Hatari kubwa sana ya ruhusa',
+    },
+    requestedPermissions: 'Ruhusa zilizoombwa',
+    flaggedPermissions: 'Ruhusa za kuzingatia',
+    noFlaggedPermissions: 'Hakuna ruhusa zinazojulikana zenye hatari kubwa zilizopatikana.',
+    scanCaution:
+      'Ukaguzi huu hutazama ruhusa zilizotangazwa pekee. Si uchunguzi wa programu hasidi wala dhamana ya usalama.',
+    scanNoFile: 'Chagua APK kabla ya kuanza uchanganuzi.',
+    scanUploadError: 'Kikomo cha upakiaji kimefikiwa. Jaribu tena baada ya dakika moja.',
+    permissionCombinationBonus:
+      'Ruhusa ya anwani pamoja na SMS au historia ya simu huongeza pointi 10 za makadirio.',
     checkTitle: 'Kagua mkopeshaji',
     checkDescription: 'Ukaguzi wa orodha ya wakopeshaji utapatikana katika awamu ijayo.',
     listLastUpdated: 'Orodha ilisasishwa mwisho:',
@@ -158,6 +212,10 @@ function App() {
   const [directoryStatus, setDirectoryStatus] = useState(null)
   const [directoryLoading, setDirectoryLoading] = useState(false)
   const [directoryError, setDirectoryError] = useState('')
+  const [scanFile, setScanFile] = useState(null)
+  const [scanResult, setScanResult] = useState(null)
+  const [scanError, setScanError] = useState('')
+  const [scanLoading, setScanLoading] = useState(false)
   const t = copy[language]
   const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
@@ -272,8 +330,53 @@ function App() {
     calculate(exampleLoan)
   }
 
+  async function handleScan(event) {
+    event.preventDefault()
+    if (!scanFile) {
+      setScanError(t.scanNoFile)
+      return
+    }
+    if (!scanFile.name.toLowerCase().endsWith('.apk')) {
+      setScanError(t.scanFileType)
+      return
+    }
+    if (scanFile.size > 50 * 1024 * 1024) {
+      setScanError(t.scanFileTooLarge)
+      return
+    }
+
+    setScanLoading(true)
+    setScanError('')
+    setScanResult(null)
+    const body = new FormData()
+    body.append('file', scanFile)
+
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/scan`, {
+        method: 'POST',
+        body,
+      })
+      if (!response.ok) {
+        if (response.status === 429) throw new Error(t.scanUploadError)
+        throw new Error(t.scanError)
+      }
+      const data = await response.json()
+      if (
+        typeof data.risk_score !== 'number' ||
+        typeof data.risk_level !== 'string' ||
+        !Array.isArray(data.flagged_permissions)
+      ) {
+        throw new Error(t.scanError)
+      }
+      setScanResult(data)
+    } catch (requestError) {
+      setScanError(requestError instanceof Error ? requestError.message : t.scanError)
+    } finally {
+      setScanLoading(false)
+    }
+  }
+
   const activeFeature = {
-    scan: [t.scanTitle, t.scanDescription],
     check: [t.checkTitle, t.checkDescription],
     report: [t.reportTitle, t.reportDescription],
   }[activeTab]
@@ -475,6 +578,72 @@ function App() {
               {t.privacy}
             </p>
           </>
+        ) : activeTab === 'scan' ? (
+          <section className="placeholder-card scan-card" aria-labelledby="scan-title">
+            <span className="section-icon" aria-hidden="true">02</span>
+            <p className="eyebrow">{t.scanTitle}</p>
+            <h1 id="scan-title">{t.scanDescription}</h1>
+            <form className="scan-form" onSubmit={handleScan}>
+              <label className="field" htmlFor="apk-file">
+                <span>{t.chooseApk}</span>
+                <input
+                  id="apk-file"
+                  className="file-input"
+                  type="file"
+                  accept=".apk,application/vnd.android.package-archive"
+                  onChange={(event) => {
+                    setScanFile(event.target.files?.[0] || null)
+                    setScanError('')
+                    setScanResult(null)
+                  }}
+                />
+              </label>
+              <p className="scan-limit">{t.scanLimit}</p>
+              {scanError && <p className="error-message" role="alert">{scanError}</p>}
+              <button className="primary-button" type="submit" disabled={scanLoading}>
+                {scanLoading ? t.scanning : t.scanButton}
+                {!scanLoading && <span aria-hidden="true">→</span>}
+              </button>
+            </form>
+
+            {scanLoading && (
+              <p className="scan-progress" role="status" aria-live="polite">
+                {t.scanning}
+              </p>
+            )}
+            {scanResult && (
+              <section className={`scan-result risk-${scanResult.risk_level}`} aria-live="polite">
+                <h2>{t.scanResult}: {scanResult.app_name}</h2>
+                {scanResult.package_name && <p className="package-name">{scanResult.package_name}</p>}
+                <p className="scan-score">
+                  {t.scanScore}: <strong>{scanResult.risk_score}/100</strong>
+                  {' · '}
+                  {t.permissionRisk[scanResult.risk_level] || scanResult.risk_level}
+                </p>
+                {scanResult.combination_bonus > 0 && (
+                  <p className="scan-caution">{t.permissionCombinationBonus}</p>
+                )}
+                <p className="permission-count">
+                  {t.requestedPermissions}: {scanResult.requested_permissions.length}
+                </p>
+                <h3>{t.flaggedPermissions}</h3>
+                {scanResult.flagged_permissions.length > 0 ? (
+                  <ul className="permission-list">
+                    {scanResult.flagged_permissions.map((permission) => (
+                      <li key={permission.permission}>
+                        <strong>{permission.short_name}</strong>
+                        <p>{permission.explanation}</p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>{t.noFlaggedPermissions}</p>
+                )}
+              </section>
+            )}
+            <p className="scan-caution">{t.scanCaution}</p>
+            <p className="scan-privacy">{t.scanPrivacy}</p>
+          </section>
         ) : (
           <section className="placeholder-card">
             <span className="section-icon" aria-hidden="true">+</span>
