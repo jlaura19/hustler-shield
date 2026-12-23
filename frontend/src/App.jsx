@@ -81,7 +81,31 @@ const copy = {
     permissionCombinationBonus:
       'Contacts combined with SMS or call-history access add 10 heuristic points.',
     checkTitle: 'Check a lender',
-    checkDescription: 'Lender directory checks will be available in a later phase.',
+    checkDescription: 'Search the CBK digital credit provider directory.',
+    lenderName: 'Lender or app name',
+    lenderPlaceholder: 'Enter the name shown in the app',
+    checkLender: 'Check directory',
+    checkingLender: 'Checking…',
+    lenderRequired: 'Enter a lender or app name.',
+    lenderCheckError: 'The directory check could not be completed. Try again.',
+    listedStatus: 'A likely match was found in the directory.',
+    possibleStatus: 'Possible directory match. Compare the details carefully.',
+    notFoundStatus: 'Not found in the CBK digital credit provider directory.',
+    companyName: 'Company',
+    tradingName: 'Trading name',
+    licensedDate: 'Date licensed in this directory',
+    similarity: 'Name similarity',
+    alternatives: 'Other possible matches',
+    explainButton: 'Explain these results',
+    explaining: 'Preparing explanation…',
+    explainNeedsResults:
+      'To create a combined explanation, calculate a loan cost and scan an APK first.',
+    explainError: 'The explanation could not be generated. Check your API key and try again.',
+    explanationTitle: 'Plain-language explanation',
+    geminiNotConfigured: 'Add your Gemini API key to the local .env file to enable explanations.',
+    geminiPrivacy:
+      'If you request an explanation, the loan summary, permission summary, and lender name are sent to Google Gemini. The APK is not sent.',
+    explainRateLimited: 'Explanation limit reached. Try again in a minute.',
     listLastUpdated: 'List last updated:',
     directoryScope:
       'This directory covers CBK digital credit providers only. Banks, SACCOs, and microfinance institutions are regulated separately.',
@@ -147,7 +171,7 @@ const copy = {
     scanLimit: 'Ukubwa wa juu wa faili: MB 50.',
     scanError: 'APK haikuweza kuchanganuliwa. Kagua faili na ujaribu tena.',
     scanFileType: 'Chagua faili inayoishia na .apk.',
-    scanFileTooLarge: 'APK lazima iwe na ukubwa wa MB 150 au chini.',
+    scanFileTooLarge: 'APK lazima iwe na ukubwa wa MB 50 au chini.',
     scanResult: 'Ukaguzi wa ruhusa',
     scanScore: 'Alama ya hatari ya ruhusa',
     permissionRisk: {
@@ -166,7 +190,31 @@ const copy = {
     permissionCombinationBonus:
       'Ruhusa ya anwani pamoja na SMS au historia ya simu huongeza pointi 10 za makadirio.',
     checkTitle: 'Kagua mkopeshaji',
-    checkDescription: 'Ukaguzi wa orodha ya wakopeshaji utapatikana katika awamu ijayo.',
+    checkDescription: 'Tafuta jina la mkopeshaji kwenye saraka ya CBK ya watoa mikopo ya kidijitali.',
+    lenderName: 'Jina la mkopeshaji au programu',
+    lenderPlaceholder: 'Weka jina linaloonekana kwenye programu',
+    checkLender: 'Kagua saraka',
+    checkingLender: 'Inakagua…',
+    lenderRequired: 'Weka jina la mkopeshaji au programu.',
+    lenderCheckError: 'Ukaguzi wa saraka haukukamilika. Jaribu tena.',
+    listedStatus: 'Jina linalofanana limepatikana kwenye saraka.',
+    possibleStatus: 'Huenda jina linafanana na lililo kwenye saraka. Linganisha maelezo kwa makini.',
+    notFoundStatus: 'Haikupatikana katika saraka ya CBK ya watoa mikopo ya kidijitali.',
+    companyName: 'Kampuni',
+    tradingName: 'Jina la biashara',
+    licensedDate: 'Tarehe ya leseni kwenye saraka hii',
+    similarity: 'Kufanana kwa majina',
+    alternatives: 'Majina mengine yanayoweza kufanana',
+    explainButton: 'Eleza matokeo haya',
+    explaining: 'Inaandaa maelezo…',
+    explainNeedsResults:
+      'Ili kupata maelezo ya pamoja, hesabu gharama ya mkopo na uchanganue APK kwanza.',
+    explainError: 'Maelezo hayakuweza kutengenezwa. Kagua ufunguo wa API na ujaribu tena.',
+    explanationTitle: 'Maelezo kwa lugha rahisi',
+    geminiNotConfigured: 'Weka ufunguo wako wa Gemini kwenye faili la .env ili kuwezesha maelezo.',
+    geminiPrivacy:
+      'Ukiomba maelezo, muhtasari wa mkopo, ruhusa na jina la mkopeshaji hutumwa kwa Google Gemini. APK haitumwi.',
+    explainRateLimited: 'Kikomo cha maelezo kimefikiwa. Jaribu tena baada ya dakika moja.',
     listLastUpdated: 'Orodha ilisasishwa mwisho:',
     directoryScope:
       'Orodha hii inahusu watoa mikopo ya kidijitali wa CBK pekee. Benki, SACCO na taasisi za mikopo midogo zinasimamiwa kando.',
@@ -212,6 +260,13 @@ function App() {
   const [directoryStatus, setDirectoryStatus] = useState(null)
   const [directoryLoading, setDirectoryLoading] = useState(false)
   const [directoryError, setDirectoryError] = useState('')
+  const [lenderName, setLenderName] = useState('')
+  const [licenceResult, setLicenceResult] = useState(null)
+  const [licenceLoading, setLicenceLoading] = useState(false)
+  const [licenceError, setLicenceError] = useState('')
+  const [explanation, setExplanation] = useState('')
+  const [explanationLoading, setExplanationLoading] = useState(false)
+  const [explanationError, setExplanationError] = useState('')
   const [scanFile, setScanFile] = useState(null)
   const [scanResult, setScanResult] = useState(null)
   const [scanError, setScanError] = useState('')
@@ -376,8 +431,80 @@ function App() {
     }
   }
 
+  async function handleLicenceCheck(event) {
+    event.preventDefault()
+    const name = lenderName.trim()
+    if (!name) {
+      setLicenceError(t.lenderRequired)
+      return
+    }
+
+    setLicenceLoading(true)
+    setLicenceError('')
+    setLicenceResult(null)
+    setExplanation('')
+    setExplanationError('')
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/licence-check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lender_name: name }),
+      })
+      if (!response.ok) throw new Error(t.lenderCheckError)
+      const data = await response.json()
+      if (
+        typeof data.match_status !== 'string' ||
+        typeof data.not_found_message !== 'string'
+      ) {
+        throw new Error(t.lenderCheckError)
+      }
+      setLicenceResult(data)
+    } catch (requestError) {
+      setLicenceError(requestError instanceof Error ? requestError.message : t.lenderCheckError)
+    } finally {
+      setLicenceLoading(false)
+    }
+  }
+
+  async function handleExplain() {
+    if (!result || !scanResult || !licenceResult) return
+
+    setExplanationLoading(true)
+    setExplanationError('')
+    setExplanation('')
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/explain`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cost_result: result,
+          scan_result: scanResult,
+          licence_result: licenceResult,
+          language,
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        if (response.status === 429) throw new Error(t.explainRateLimited)
+        if (response.status === 503 && typeof data.detail === 'string') {
+          throw new Error(t.geminiNotConfigured)
+        }
+        throw new Error(t.explainError)
+      }
+      if (typeof data.verdict !== 'string' || !data.verdict.trim()) {
+        throw new Error(t.explainError)
+      }
+      setExplanation(data.verdict)
+    } catch (requestError) {
+      setExplanationError(
+        requestError instanceof Error ? requestError.message : t.explainError,
+      )
+    } finally {
+      setExplanationLoading(false)
+    }
+  }
+
   const activeFeature = {
-    check: [t.checkTitle, t.checkDescription],
     report: [t.reportTitle, t.reportDescription],
   }[activeTab]
   const riskLevel = result?.risk_level
@@ -644,33 +771,140 @@ function App() {
             <p className="scan-caution">{t.scanCaution}</p>
             <p className="scan-privacy">{t.scanPrivacy}</p>
           </section>
+        ) : activeTab === 'check' ? (
+          <section className="placeholder-card check-card" aria-labelledby="check-title">
+            <span className="section-icon" aria-hidden="true">03</span>
+            <p className="eyebrow">{t.checkTitle}</p>
+            <h1 id="check-title">{t.checkDescription}</h1>
+
+            <form className="check-form" onSubmit={handleLicenceCheck}>
+              <label className="field" htmlFor="lender-name">
+                <span>{t.lenderName}</span>
+                <input
+                  id="lender-name"
+                  className="text-input"
+                  type="text"
+                  autoComplete="organization"
+                  maxLength="200"
+                  placeholder={t.lenderPlaceholder}
+                  value={lenderName}
+                  onChange={(event) => {
+                    setLenderName(event.target.value)
+                    setLicenceError('')
+                  }}
+                  required
+                />
+              </label>
+              {licenceError && (
+                <p className="error-message" role="alert">{licenceError}</p>
+              )}
+              <button
+                className="primary-button"
+                type="submit"
+                disabled={licenceLoading}
+              >
+                {licenceLoading ? t.checkingLender : t.checkLender}
+              </button>
+            </form>
+
+            {directoryLoading && <p role="status">{t.directoryLoading}</p>}
+            {directoryError && <p className="error-message">{directoryError}</p>}
+            {directoryStatus && (
+              <div className="directory-status" aria-live="polite">
+                <strong>
+                  {t.listLastUpdated}{' '}
+                  {new Intl.DateTimeFormat(language === 'sw' ? 'sw-KE' : 'en-KE', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    timeZone: 'UTC',
+                  }).format(new Date(`${directoryStatus.last_updated}T00:00:00Z`))}
+                </strong>
+                <p>{t.directoryScope}</p>
+              </div>
+            )}
+
+            {licenceResult && (
+              <section className="directory-status licence-result" aria-live="polite">
+                <strong>
+                  {licenceResult.match_status === 'listed'
+                    ? t.listedStatus
+                    : licenceResult.match_status === 'possible_match'
+                      ? t.possibleStatus
+                      : t.notFoundStatus}
+                </strong>
+                {licenceResult.best_match && (
+                  <div className="provider-match">
+                    <p>
+                      <strong>{t.companyName}:</strong>{' '}
+                      {licenceResult.best_match.company_name}
+                    </p>
+                    {licenceResult.best_match.trading_name && (
+                      <p>
+                        <strong>{t.tradingName}:</strong>{' '}
+                        {licenceResult.best_match.trading_name}
+                      </p>
+                    )}
+                    {licenceResult.best_match.date_licensed && (
+                      <p>
+                        <strong>{t.licensedDate}:</strong>{' '}
+                        {licenceResult.best_match.date_licensed}
+                      </p>
+                    )}
+                    <p>
+                      <strong>{t.similarity}:</strong>{' '}
+                      {licenceResult.best_match.similarity}%
+                    </p>
+                  </div>
+                )}
+                {licenceResult.alternatives?.length > 0 && (
+                  <div>
+                    <strong>{t.alternatives}</strong>
+                    <ul>
+                      {licenceResult.alternatives.map((candidate) => (
+                        <li key={candidate.company_name}>
+                          {candidate.company_name}
+                          {candidate.trading_name
+                            ? ` (${candidate.trading_name})`
+                            : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {result && scanResult ? (
+                  <div className="explanation-actions">
+                    <p className="explain-help">{t.geminiPrivacy}</p>
+                    <button
+                      type="button"
+                      className="example-button"
+                      onClick={handleExplain}
+                      disabled={explanationLoading}
+                    >
+                      {explanationLoading ? t.explaining : t.explainButton}
+                    </button>
+                    {explanationError && (
+                      <p className="error-message" role="alert">{explanationError}</p>
+                    )}
+                    {explanation && (
+                      <div className="explanation-box" aria-live="polite">
+                        <strong>{t.explanationTitle}</strong>
+                        <p>{explanation}</p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="explain-help">{t.explainNeedsResults}</p>
+                )}
+              </section>
+            )}
+          </section>
         ) : (
           <section className="placeholder-card">
             <span className="section-icon" aria-hidden="true">+</span>
             <p className="eyebrow">{t.comingSoon}</p>
             <h1>{activeFeature[0]}</h1>
             <p>{activeFeature[1]}</p>
-            {activeTab === 'check' && (
-              <div className="directory-status" aria-live="polite">
-                {directoryLoading && <p>{t.directoryLoading}</p>}
-                {directoryError && <p className="error-message">{directoryError}</p>}
-                {directoryStatus && (
-                  <>
-                    <strong>
-                      {t.listLastUpdated}{' '}
-                      {new Intl.DateTimeFormat(language === 'sw' ? 'sw-KE' : 'en-KE', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                        timeZone: 'UTC',
-                      }).format(new Date(`${directoryStatus.last_updated}T00:00:00Z`))}
-                    </strong>
-                    <p>{t.directoryScope}</p>
-                    <p className="directory-not-found">{t.directoryNotFound}</p>
-                  </>
-                )}
-              </div>
-            )}
             <button type="button" className="text-button" onClick={() => setActiveTab('cost')}>
               {t.cost}
               <span aria-hidden="true"> →</span>
