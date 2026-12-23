@@ -1,0 +1,3 @@
+# Lets Render (or anyone) install from inside backend/.
+# pip resolves this path relative to this file, so it points at the repo-root list.
+-r ../requirements.txt
