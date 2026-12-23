@@ -35,6 +35,8 @@ button:disabled {
 
 button:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
 a:focus-visible {
   outline: 3px solid #337c5b;
   outline-offset: 3px;
@@ -42,4 +44,14 @@ a:focus-visible {
 
 #root {
   min-height: 100vh;
+}
+
+/* Visually hidden but still read by screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
