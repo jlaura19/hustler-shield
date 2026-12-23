@@ -20,6 +20,7 @@ from explainer import (
     generate_explanation,
 )
 from licence_check import check_lender_name
+from reports import REPORT_ISSUES, save_report
 from scanner import InvalidAPKError, analyze_apk
 
 app = FastAPI(title="Hustler Shield API")
@@ -30,18 +31,34 @@ MAX_APK_SIZE_BYTES = 50 * 1024 * 1024
 UPLOAD_RATE_LIMIT_PER_MINUTE = 30
 UPLOAD_RATE_WINDOW_SECONDS = 60
 GEMINI_RATE_LIMIT_PER_MINUTE = 10
+REPORT_RATE_LIMIT_PER_MINUTE = 10
 _upload_requests: deque[float] = deque()
 _gemini_requests: deque[float] = deque()
+_report_requests: deque[float] = deque()
 _upload_rate_lock = Lock()
 LICENSED_LENDERS_PATH = (
     PROJECT_ROOT / "data" / "licensed_lenders.json"
 )
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["https://hustler-shield.vercel.app"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+DEFAULT_CORS_ORIGINS = (
+    "https://hustler-shield.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
 )
+
+
+def parse_cors_origins(raw: str | None) -> list[str]:
+    """Parse a comma-separated origin list; browsers send origins without a trailing slash."""
+    if not raw or not raw.strip():
+        return list(DEFAULT_CORS_ORIGINS)
+    return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+
+
+def resolve_reports_path(raw: str | None) -> Path:
+    path = Path(raw) if raw and raw.strip() else Path("data/reports.jsonl")
+    return path if path.is_absolute() else PROJECT_ROOT / path
+
+
+REPORTS_PATH = resolve_reports_path(os.getenv("REPORTS_PATH"))
 
 
 class LoanInput(BaseModel):
@@ -84,6 +101,29 @@ class ScanSummary(BaseModel):
     risk_level: Literal["low", "moderate", "high", "very_high"]
     combination_bonus: int = Field(default=0, ge=0, le=100)
     flagged_permissions: list[FlaggedPermissionSummary] = Field(max_length=30)
+
+
+ReportIssue = Literal[REPORT_ISSUES]
+
+
+class AppReport(BaseModel):
+    app_name: str = Field(min_length=1, max_length=150)
+    package_name: str | None = Field(
+        default=None,
+        max_length=200,
+        pattern=r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$",
+    )
+    lender_name: str | None = Field(default=None, max_length=200)
+    issues: list[ReportIssue] = Field(min_length=1, max_length=len(REPORT_ISSUES))
+    description: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("app_name", "package_name", "lender_name", "description", mode="before")
+    @classmethod
+    def strip_text(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
 
 
 class ExplainRequest(BaseModel):
@@ -190,6 +230,27 @@ def explain(request: ExplainRequest):
     }
 
 
+@app.post("/api/report", status_code=201)
+def report_app(report: AppReport):
+    try:
+        reference = save_report(report.model_dump(), REPORTS_PATH)
+    except OSError:
+        logger.exception("Could not save the app report.")
+        raise HTTPException(
+            status_code=503,
+            detail="Reports cannot be saved right now. Try again later.",
+        ) from None
+    return {"status": "received", **reference}
+
+
+def allow_report(now: float | None = None) -> bool:
+    return allow_rate_limited_request(
+        _report_requests,
+        REPORT_RATE_LIMIT_PER_MINUTE,
+        now,
+    )
+
+
 def allow_apk_upload(now: float | None = None) -> bool:
     return allow_rate_limited_request(
         _upload_requests,
@@ -250,7 +311,25 @@ async def limit_api_requests(request: Request, call_next):
                 headers={"Retry-After": str(UPLOAD_RATE_WINDOW_SECONDS)},
             )
 
+    if request.url.path == "/api/report" and request.method == "POST":
+        if not allow_report():
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Report limit reached. Try again in a minute."},
+                headers={"Retry-After": str(UPLOAD_RATE_WINDOW_SECONDS)},
+            )
+
     return await call_next(request)
+
+
+# Registered after the rate-limit middleware so CORS is the outermost layer and
+# 429/413 responses still carry CORS headers for a cross-origin frontend.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=parse_cors_origins(os.getenv("CORS_ORIGINS")),
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 @app.post("/api/scan")
