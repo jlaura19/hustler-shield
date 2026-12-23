@@ -50,7 +50,6 @@ const copy = {
     invalidLoan:
       'Enter a positive loan amount and term. Upfront fees must be less than the loan amount.',
     apiError: 'The calculator could not be reached. Check that the backend is running.',
-    comingSoon: 'Coming in a later phase',
     scanTitle: 'Review app permissions',
     scanDescription:
       'Check the permissions declared in an APK before installing it.',
@@ -81,7 +80,31 @@ const copy = {
     permissionCombinationBonus:
       'Contacts combined with SMS or call-history access add 10 heuristic points.',
     checkTitle: 'Check a lender',
-    checkDescription: 'Lender directory checks will be available in a later phase.',
+    checkDescription: 'Search the CBK digital credit provider directory.',
+    lenderName: 'Lender or app name',
+    lenderPlaceholder: 'Enter the name shown in the app',
+    checkLender: 'Check directory',
+    checkingLender: 'Checking…',
+    lenderRequired: 'Enter a lender or app name.',
+    lenderCheckError: 'The directory check could not be completed. Try again.',
+    listedStatus: 'A likely match was found in the directory.',
+    possibleStatus: 'Possible directory match. Compare the details carefully.',
+    notFoundStatus: 'Not found in the CBK digital credit provider directory.',
+    companyName: 'Company',
+    tradingName: 'Trading name',
+    licensedDate: 'Date licensed in this directory',
+    similarity: 'Name similarity',
+    alternatives: 'Other possible matches',
+    explainButton: 'Explain these results',
+    explaining: 'Preparing explanation…',
+    explainNeedsResults:
+      'To create a combined explanation, calculate a loan cost and scan an APK first.',
+    explainError: 'The explanation could not be generated. Check your API key and try again.',
+    explanationTitle: 'Plain-language explanation',
+    geminiNotConfigured: 'Add your Gemini API key to the local .env file to enable explanations.',
+    geminiPrivacy:
+      'If you request an explanation, the loan summary, permission summary, and lender name are sent to Google Gemini. The APK is not sent.',
+    explainRateLimited: 'Explanation limit reached. Try again in a minute.',
     listLastUpdated: 'List last updated:',
     directoryScope:
       'This directory covers CBK digital credit providers only. Banks, SACCOs, and microfinance institutions are regulated separately.',
@@ -90,7 +113,36 @@ const copy = {
     directoryLoading: 'Loading directory information…',
     directoryError: 'Directory information is unavailable. Try again later.',
     reportTitle: 'Report an app',
-    reportDescription: 'Community reporting will be available in a later phase.',
+    reportDescription: 'Tell us about a loan app that treated you unfairly.',
+    reportAppName: 'App name',
+    reportAppPlaceholder: 'e.g. the name shown on your phone',
+    reportPackageName: 'Package name (optional)',
+    reportLenderName: 'Lender or company name (optional)',
+    reportIssuesLegend: 'What happened? Choose all that apply.',
+    reportIssues: {
+      hidden_fees: 'Hidden or unexpected fees',
+      harassment: 'Threats, shaming or harassment',
+      contacts_access: 'Contacted people in my phone',
+      not_in_directory: 'Not in the CBK digital credit provider directory',
+      data_misuse: 'Misused my personal data',
+      other: 'Something else',
+    },
+    reportDetails: 'Details (optional)',
+    reportDetailsHelp:
+      'Do not include names, phone numbers or ID numbers. Phone numbers and emails are removed automatically.',
+    reportPrefill: 'Use scanned app details',
+    reportSubmit: 'Send report',
+    reportSubmitting: 'Sending…',
+    reportNeedsIssue: 'Choose at least one thing that happened.',
+    reportError: 'The report could not be sent. Check the details and try again.',
+    reportRateLimited: 'Report limit reached. Try again in a minute.',
+    reportThanks: 'Report received',
+    reportReference: 'Reference',
+    reportAnother: 'Report another app',
+    reportPrivacy:
+      'Reports are kept for review and are not published. No account or contact details are collected. A report is not a finding that a lender broke the law.',
+    reportHelp:
+      'If you are being harassed, you can also complain to the Central Bank of Kenya or the Office of the Data Protection Commissioner.',
     privacy:
       'For this calculator, only the loan figures you enter are sent to the API. No account or personal details are required.',
   },
@@ -135,7 +187,6 @@ const copy = {
     invalidLoan:
       'Weka kiasi na muda wa mkopo ulio zaidi ya sifuri. Ada za mapema lazima ziwe chini ya kiasi cha mkopo.',
     apiError: 'Kikokotoo hakipatikani. Hakikisha seva ya nyuma inaendelea.',
-    comingSoon: 'Itapatikana katika awamu ijayo',
     scanTitle: 'Kagua ruhusa za programu',
     scanDescription:
       'Kagua ruhusa zilizotangazwa kwenye APK kabla ya kuisakinisha.',
@@ -147,7 +198,7 @@ const copy = {
     scanLimit: 'Ukubwa wa juu wa faili: MB 50.',
     scanError: 'APK haikuweza kuchanganuliwa. Kagua faili na ujaribu tena.',
     scanFileType: 'Chagua faili inayoishia na .apk.',
-    scanFileTooLarge: 'APK lazima iwe na ukubwa wa MB 150 au chini.',
+    scanFileTooLarge: 'APK lazima iwe na ukubwa wa MB 50 au chini.',
     scanResult: 'Ukaguzi wa ruhusa',
     scanScore: 'Alama ya hatari ya ruhusa',
     permissionRisk: {
@@ -166,7 +217,31 @@ const copy = {
     permissionCombinationBonus:
       'Ruhusa ya anwani pamoja na SMS au historia ya simu huongeza pointi 10 za makadirio.',
     checkTitle: 'Kagua mkopeshaji',
-    checkDescription: 'Ukaguzi wa orodha ya wakopeshaji utapatikana katika awamu ijayo.',
+    checkDescription: 'Tafuta jina la mkopeshaji kwenye saraka ya CBK ya watoa mikopo ya kidijitali.',
+    lenderName: 'Jina la mkopeshaji au programu',
+    lenderPlaceholder: 'Weka jina linaloonekana kwenye programu',
+    checkLender: 'Kagua saraka',
+    checkingLender: 'Inakagua…',
+    lenderRequired: 'Weka jina la mkopeshaji au programu.',
+    lenderCheckError: 'Ukaguzi wa saraka haukukamilika. Jaribu tena.',
+    listedStatus: 'Jina linalofanana limepatikana kwenye saraka.',
+    possibleStatus: 'Huenda jina linafanana na lililo kwenye saraka. Linganisha maelezo kwa makini.',
+    notFoundStatus: 'Haikupatikana katika saraka ya CBK ya watoa mikopo ya kidijitali.',
+    companyName: 'Kampuni',
+    tradingName: 'Jina la biashara',
+    licensedDate: 'Tarehe ya leseni kwenye saraka hii',
+    similarity: 'Kufanana kwa majina',
+    alternatives: 'Majina mengine yanayoweza kufanana',
+    explainButton: 'Eleza matokeo haya',
+    explaining: 'Inaandaa maelezo…',
+    explainNeedsResults:
+      'Ili kupata maelezo ya pamoja, hesabu gharama ya mkopo na uchanganue APK kwanza.',
+    explainError: 'Maelezo hayakuweza kutengenezwa. Kagua ufunguo wa API na ujaribu tena.',
+    explanationTitle: 'Maelezo kwa lugha rahisi',
+    geminiNotConfigured: 'Weka ufunguo wako wa Gemini kwenye faili la .env ili kuwezesha maelezo.',
+    geminiPrivacy:
+      'Ukiomba maelezo, muhtasari wa mkopo, ruhusa na jina la mkopeshaji hutumwa kwa Google Gemini. APK haitumwi.',
+    explainRateLimited: 'Kikomo cha maelezo kimefikiwa. Jaribu tena baada ya dakika moja.',
     listLastUpdated: 'Orodha ilisasishwa mwisho:',
     directoryScope:
       'Orodha hii inahusu watoa mikopo ya kidijitali wa CBK pekee. Benki, SACCO na taasisi za mikopo midogo zinasimamiwa kando.',
@@ -175,11 +250,57 @@ const copy = {
     directoryLoading: 'Inapakia maelezo ya saraka…',
     directoryError: 'Maelezo ya saraka hayapatikani. Jaribu tena baadaye.',
     reportTitle: 'Ripoti programu',
-    reportDescription: 'Ripoti za jamii zitapatikana katika awamu ijayo.',
+    reportDescription: 'Tueleze kuhusu programu ya mkopo iliyokutendea isivyo haki.',
+    reportAppName: 'Jina la programu',
+    reportAppPlaceholder: 'mf. jina linaloonekana kwenye simu yako',
+    reportPackageName: 'Jina la kifurushi (si lazima)',
+    reportLenderName: 'Jina la mkopeshaji au kampuni (si lazima)',
+    reportIssuesLegend: 'Nini kilitokea? Chagua vyote vinavyohusika.',
+    reportIssues: {
+      hidden_fees: 'Ada zilizofichwa au zisizotarajiwa',
+      harassment: 'Vitisho, kuaibishwa au unyanyasaji',
+      contacts_access: 'Waliwasiliana na watu walio kwenye simu yangu',
+      not_in_directory: 'Haimo kwenye orodha ya CBK ya watoa mikopo ya kidijitali',
+      data_misuse: 'Walitumia vibaya taarifa zangu binafsi',
+      other: 'Jambo lingine',
+    },
+    reportDetails: 'Maelezo (si lazima)',
+    reportDetailsHelp:
+      'Usiweke majina, nambari za simu wala nambari za kitambulisho. Nambari za simu na barua pepe huondolewa kiotomatiki.',
+    reportPrefill: 'Tumia maelezo ya programu iliyochanganuliwa',
+    reportSubmit: 'Tuma ripoti',
+    reportSubmitting: 'Inatuma…',
+    reportNeedsIssue: 'Chagua angalau jambo moja lililotokea.',
+    reportError: 'Ripoti haikuweza kutumwa. Kagua maelezo na ujaribu tena.',
+    reportRateLimited: 'Kikomo cha ripoti kimefikiwa. Jaribu tena baada ya dakika moja.',
+    reportThanks: 'Ripoti imepokelewa',
+    reportReference: 'Nambari ya kumbukumbu',
+    reportAnother: 'Ripoti programu nyingine',
+    reportPrivacy:
+      'Ripoti huhifadhiwa kwa ukaguzi na hazichapishwi. Hakuna akaunti wala maelezo ya mawasiliano yanayokusanywa. Ripoti si uamuzi kwamba mkopeshaji amevunja sheria.',
+    reportHelp:
+      'Ikiwa unanyanyaswa, unaweza pia kuwasilisha malalamiko kwa Benki Kuu ya Kenya au Ofisi ya Kamishna wa Ulinzi wa Data.',
     privacy:
       'Kwa kikokotoo hiki, nambari za mkopo pekee ndizo zinazotumwa kwa API. Akaunti au maelezo binafsi hayahitajiki.',
   },
 }
+
+const emptyReport = {
+  app_name: '',
+  package_name: '',
+  lender_name: '',
+  issues: [],
+  description: '',
+}
+
+const reportIssueIds = [
+  'hidden_fees',
+  'harassment',
+  'contacts_access',
+  'not_in_directory',
+  'data_misuse',
+  'other',
+]
 
 const navItems = [
   { id: 'cost', icon: '◉' },
@@ -212,10 +333,21 @@ function App() {
   const [directoryStatus, setDirectoryStatus] = useState(null)
   const [directoryLoading, setDirectoryLoading] = useState(false)
   const [directoryError, setDirectoryError] = useState('')
+  const [lenderName, setLenderName] = useState('')
+  const [licenceResult, setLicenceResult] = useState(null)
+  const [licenceLoading, setLicenceLoading] = useState(false)
+  const [licenceError, setLicenceError] = useState('')
+  const [explanation, setExplanation] = useState('')
+  const [explanationLoading, setExplanationLoading] = useState(false)
+  const [explanationError, setExplanationError] = useState('')
   const [scanFile, setScanFile] = useState(null)
   const [scanResult, setScanResult] = useState(null)
   const [scanError, setScanError] = useState('')
   const [scanLoading, setScanLoading] = useState(false)
+  const [report, setReport] = useState(emptyReport)
+  const [reportLoading, setReportLoading] = useState(false)
+  const [reportError, setReportError] = useState('')
+  const [reportReceipt, setReportReceipt] = useState(null)
   const t = copy[language]
   const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
@@ -376,10 +508,141 @@ function App() {
     }
   }
 
-  const activeFeature = {
-    check: [t.checkTitle, t.checkDescription],
-    report: [t.reportTitle, t.reportDescription],
-  }[activeTab]
+  async function handleLicenceCheck(event) {
+    event.preventDefault()
+    const name = lenderName.trim()
+    if (!name) {
+      setLicenceError(t.lenderRequired)
+      return
+    }
+
+    setLicenceLoading(true)
+    setLicenceError('')
+    setLicenceResult(null)
+    setExplanation('')
+    setExplanationError('')
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/licence-check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lender_name: name }),
+      })
+      if (!response.ok) throw new Error(t.lenderCheckError)
+      const data = await response.json()
+      if (
+        typeof data.match_status !== 'string' ||
+        typeof data.not_found_message !== 'string'
+      ) {
+        throw new Error(t.lenderCheckError)
+      }
+      setLicenceResult(data)
+    } catch (requestError) {
+      setLicenceError(requestError instanceof Error ? requestError.message : t.lenderCheckError)
+    } finally {
+      setLicenceLoading(false)
+    }
+  }
+
+  async function handleExplain() {
+    if (!result || !scanResult || !licenceResult) return
+
+    setExplanationLoading(true)
+    setExplanationError('')
+    setExplanation('')
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/explain`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cost_result: result,
+          scan_result: scanResult,
+          licence_result: licenceResult,
+          language,
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        if (response.status === 429) throw new Error(t.explainRateLimited)
+        if (response.status === 503 && typeof data.detail === 'string') {
+          throw new Error(t.geminiNotConfigured)
+        }
+        throw new Error(t.explainError)
+      }
+      if (typeof data.verdict !== 'string' || !data.verdict.trim()) {
+        throw new Error(t.explainError)
+      }
+      setExplanation(data.verdict)
+    } catch (requestError) {
+      setExplanationError(
+        requestError instanceof Error ? requestError.message : t.explainError,
+      )
+    } finally {
+      setExplanationLoading(false)
+    }
+  }
+
+  function handleReportChange(event) {
+    const { name, value } = event.target
+    setReport((current) => ({ ...current, [name]: value }))
+    setReportError('')
+  }
+
+  function handleReportIssue(event) {
+    const { value, checked } = event.target
+    setReport((current) => ({
+      ...current,
+      issues: checked
+        ? [...current.issues, value]
+        : current.issues.filter((issue) => issue !== value),
+    }))
+    setReportError('')
+  }
+
+  function handleReportPrefill() {
+    setReport((current) => ({
+      ...current,
+      app_name: scanResult?.app_name || current.app_name,
+      package_name: scanResult?.package_name || current.package_name,
+      lender_name: lenderName.trim() || current.lender_name,
+    }))
+  }
+
+  async function handleReportSubmit(event) {
+    event.preventDefault()
+    if (report.issues.length === 0) {
+      setReportError(t.reportNeedsIssue)
+      return
+    }
+
+    setReportLoading(true)
+    setReportError('')
+    try {
+      const payload = {
+        app_name: report.app_name.trim(),
+        issues: report.issues,
+      }
+      for (const key of ['package_name', 'lender_name', 'description']) {
+        const value = report[key].trim()
+        if (value) payload[key] = value
+      }
+      const response = await fetch(`${apiBaseUrl}/api/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      if (response.status === 429) throw new Error(t.reportRateLimited)
+      if (!response.ok) throw new Error(t.reportError)
+      const data = await response.json()
+      if (typeof data.id !== 'string') throw new Error(t.reportError)
+      setReportReceipt(data)
+      setReport(emptyReport)
+    } catch (requestError) {
+      setReportError(requestError instanceof Error ? requestError.message : t.reportError)
+    } finally {
+      setReportLoading(false)
+    }
+  }
+
   const riskLevel = result?.risk_level
   const meterValue = result
     ? Math.min(result.annualised_cost_percent, 300)
@@ -644,37 +907,248 @@ function App() {
             <p className="scan-caution">{t.scanCaution}</p>
             <p className="scan-privacy">{t.scanPrivacy}</p>
           </section>
-        ) : (
-          <section className="placeholder-card">
-            <span className="section-icon" aria-hidden="true">+</span>
-            <p className="eyebrow">{t.comingSoon}</p>
-            <h1>{activeFeature[0]}</h1>
-            <p>{activeFeature[1]}</p>
-            {activeTab === 'check' && (
+        ) : activeTab === 'check' ? (
+          <section className="placeholder-card check-card" aria-labelledby="check-title">
+            <span className="section-icon" aria-hidden="true">03</span>
+            <p className="eyebrow">{t.checkTitle}</p>
+            <h1 id="check-title">{t.checkDescription}</h1>
+
+            <form className="check-form" onSubmit={handleLicenceCheck}>
+              <label className="field" htmlFor="lender-name">
+                <span>{t.lenderName}</span>
+                <input
+                  id="lender-name"
+                  className="text-input"
+                  type="text"
+                  autoComplete="organization"
+                  maxLength="200"
+                  placeholder={t.lenderPlaceholder}
+                  value={lenderName}
+                  onChange={(event) => {
+                    setLenderName(event.target.value)
+                    setLicenceError('')
+                  }}
+                  required
+                />
+              </label>
+              {licenceError && (
+                <p className="error-message" role="alert">{licenceError}</p>
+              )}
+              <button
+                className="primary-button"
+                type="submit"
+                disabled={licenceLoading}
+              >
+                {licenceLoading ? t.checkingLender : t.checkLender}
+              </button>
+            </form>
+
+            {directoryLoading && <p role="status">{t.directoryLoading}</p>}
+            {directoryError && <p className="error-message">{directoryError}</p>}
+            {directoryStatus && (
               <div className="directory-status" aria-live="polite">
-                {directoryLoading && <p>{t.directoryLoading}</p>}
-                {directoryError && <p className="error-message">{directoryError}</p>}
-                {directoryStatus && (
-                  <>
-                    <strong>
-                      {t.listLastUpdated}{' '}
-                      {new Intl.DateTimeFormat(language === 'sw' ? 'sw-KE' : 'en-KE', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                        timeZone: 'UTC',
-                      }).format(new Date(`${directoryStatus.last_updated}T00:00:00Z`))}
-                    </strong>
-                    <p>{t.directoryScope}</p>
-                    <p className="directory-not-found">{t.directoryNotFound}</p>
-                  </>
-                )}
+                <strong>
+                  {t.listLastUpdated}{' '}
+                  {new Intl.DateTimeFormat(language === 'sw' ? 'sw-KE' : 'en-KE', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    timeZone: 'UTC',
+                  }).format(new Date(`${directoryStatus.last_updated}T00:00:00Z`))}
+                </strong>
+                <p>{t.directoryScope}</p>
               </div>
             )}
-            <button type="button" className="text-button" onClick={() => setActiveTab('cost')}>
-              {t.cost}
-              <span aria-hidden="true"> →</span>
-            </button>
+
+            {licenceResult && (
+              <section className="directory-status licence-result" aria-live="polite">
+                <strong>
+                  {licenceResult.match_status === 'listed'
+                    ? t.listedStatus
+                    : licenceResult.match_status === 'possible_match'
+                      ? t.possibleStatus
+                      : t.notFoundStatus}
+                </strong>
+                {licenceResult.best_match && (
+                  <div className="provider-match">
+                    <p>
+                      <strong>{t.companyName}:</strong>{' '}
+                      {licenceResult.best_match.company_name}
+                    </p>
+                    {licenceResult.best_match.trading_name && (
+                      <p>
+                        <strong>{t.tradingName}:</strong>{' '}
+                        {licenceResult.best_match.trading_name}
+                      </p>
+                    )}
+                    {licenceResult.best_match.date_licensed && (
+                      <p>
+                        <strong>{t.licensedDate}:</strong>{' '}
+                        {licenceResult.best_match.date_licensed}
+                      </p>
+                    )}
+                    <p>
+                      <strong>{t.similarity}:</strong>{' '}
+                      {licenceResult.best_match.similarity}%
+                    </p>
+                  </div>
+                )}
+                {licenceResult.alternatives?.length > 0 && (
+                  <div>
+                    <strong>{t.alternatives}</strong>
+                    <ul>
+                      {licenceResult.alternatives.map((candidate) => (
+                        <li key={candidate.company_name}>
+                          {candidate.company_name}
+                          {candidate.trading_name
+                            ? ` (${candidate.trading_name})`
+                            : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {result && scanResult ? (
+                  <div className="explanation-actions">
+                    <p className="explain-help">{t.geminiPrivacy}</p>
+                    <button
+                      type="button"
+                      className="example-button"
+                      onClick={handleExplain}
+                      disabled={explanationLoading}
+                    >
+                      {explanationLoading ? t.explaining : t.explainButton}
+                    </button>
+                    {explanationError && (
+                      <p className="error-message" role="alert">{explanationError}</p>
+                    )}
+                    {explanation && (
+                      <div className="explanation-box" aria-live="polite">
+                        <strong>{t.explanationTitle}</strong>
+                        <p>{explanation}</p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="explain-help">{t.explainNeedsResults}</p>
+                )}
+              </section>
+            )}
+          </section>
+        ) : (
+          <section className="placeholder-card report-card" aria-labelledby="report-title">
+            <span className="section-icon" aria-hidden="true">04</span>
+            <p className="eyebrow">{t.reportTitle}</p>
+            <h1 id="report-title">{t.reportDescription}</h1>
+
+            {reportReceipt ? (
+              <div className="directory-status report-receipt" role="status">
+                <strong>{t.reportThanks}</strong>
+                <p>
+                  {t.reportReference}: <code>{reportReceipt.id}</code>
+                </p>
+                <p>{t.reportHelp}</p>
+                <button
+                  type="button"
+                  className="example-button"
+                  onClick={() => setReportReceipt(null)}
+                >
+                  {t.reportAnother}
+                </button>
+              </div>
+            ) : (
+              <form className="check-form report-form" onSubmit={handleReportSubmit}>
+                {(scanResult?.app_name || scanResult?.package_name) && (
+                  <button
+                    type="button"
+                    className="example-button"
+                    onClick={handleReportPrefill}
+                  >
+                    {t.reportPrefill}
+                  </button>
+                )}
+                <label className="field" htmlFor="report-app-name">
+                  <span>{t.reportAppName}</span>
+                  <input
+                    id="report-app-name"
+                    className="text-input"
+                    name="app_name"
+                    type="text"
+                    maxLength="150"
+                    placeholder={t.reportAppPlaceholder}
+                    value={report.app_name}
+                    onChange={handleReportChange}
+                    required
+                  />
+                </label>
+                <label className="field" htmlFor="report-package-name">
+                  <span>{t.reportPackageName}</span>
+                  <input
+                    id="report-package-name"
+                    className="text-input"
+                    name="package_name"
+                    type="text"
+                    maxLength="200"
+                    pattern="[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+"
+                    placeholder="com.example.app"
+                    autoCapitalize="none"
+                    spellCheck="false"
+                    value={report.package_name}
+                    onChange={handleReportChange}
+                  />
+                </label>
+                <label className="field" htmlFor="report-lender-name">
+                  <span>{t.reportLenderName}</span>
+                  <input
+                    id="report-lender-name"
+                    className="text-input"
+                    name="lender_name"
+                    type="text"
+                    maxLength="200"
+                    value={report.lender_name}
+                    onChange={handleReportChange}
+                  />
+                </label>
+                <fieldset className="issue-list">
+                  <legend>{t.reportIssuesLegend}</legend>
+                  {reportIssueIds.map((issue) => (
+                    <label key={issue} className="issue-option">
+                      <input
+                        type="checkbox"
+                        name="issues"
+                        value={issue}
+                        checked={report.issues.includes(issue)}
+                        onChange={handleReportIssue}
+                      />
+                      <span>{t.reportIssues[issue]}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <label className="field" htmlFor="report-description">
+                  <span>{t.reportDetails}</span>
+                  <textarea
+                    id="report-description"
+                    className="text-input text-area"
+                    name="description"
+                    rows="4"
+                    maxLength="1000"
+                    aria-describedby="report-description-help"
+                    value={report.description}
+                    onChange={handleReportChange}
+                  />
+                  <small id="report-description-help" className="explain-help">
+                    {t.reportDetailsHelp}
+                  </small>
+                </label>
+                {reportError && (
+                  <p className="error-message" role="alert">{reportError}</p>
+                )}
+                <button className="primary-button" type="submit" disabled={reportLoading}>
+                  {reportLoading ? t.reportSubmitting : t.reportSubmit}
+                </button>
+              </form>
+            )}
+            <p className="scan-privacy">{t.reportPrivacy}</p>
           </section>
         )}
       </main>

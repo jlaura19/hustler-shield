@@ -186,6 +186,22 @@ def test_health_endpoint():
     assert response.json() == {"status": "ok"}
 
 
+def test_cors_preflight_allows_only_the_configured_vercel_origin():
+    response = client.options(
+        "/api/cost",
+        headers={
+            "Origin": "https://hustler-shield.vercel.app",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+
+    assert response.status_code == 200
+    assert (
+        response.headers["access-control-allow-origin"]
+        == "https://hustler-shield.vercel.app"
+    )
+
+
 def test_licensed_lender_status_uses_directory_update_and_careful_wording():
     response = client.get("/api/licensed-lenders/status")
 
@@ -215,6 +231,116 @@ def test_licensed_lender_data_preserves_flashpesa_trading_name():
     assert len(directory["providers"]) == 281
     assert flashpesa["trading_name"] == "FlashPesa"
     assert flashpesa["date_licensed"] == "2024-10-01"
+
+
+def test_licence_check_endpoint_matches_company_and_trading_names():
+    response = client.post(
+        "/api/licence-check",
+        json={"lender_name": "FlashPesa"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["match_status"] == "listed"
+    assert response.json()["best_match"]["company_name"] == "Ambush Capital Limited"
+    assert response.json()["best_match"]["trading_name"] == "FlashPesa"
+
+
+def test_licence_check_endpoint_rejects_blank_names():
+    response = client.post("/api/licence-check", json={"lender_name": "  "})
+
+    assert response.status_code == 422
+
+
+def test_explain_endpoint_recomputes_licence_result_from_local_directory(monkeypatch):
+    captured = {}
+
+    def fake_explanation(evidence, language):
+        captured["evidence"] = evidence
+        captured["language"] = language
+        return "Review the high cost and requested access."
+
+    monkeypatch.setattr(main, "generate_explanation", fake_explanation)
+    response = client.post(
+        "/api/explain",
+        json={
+            "cost_result": {
+                "amount_received": 36000,
+                "total_repaid": 44000,
+                "total_cost": 8000,
+                "cost_percent_over_term": 22.2,
+                "annualised_cost_percent": 270.4,
+                "risk_level": "very_high",
+            },
+            "scan_result": {
+                "app_name": "Example app",
+                "package_name": "example.app",
+                "risk_score": 65,
+                "risk_level": "high",
+                "combination_bonus": 10,
+                "flagged_permissions": [
+                    {
+                        "short_name": "READ_CONTACTS",
+                        "explanation": "Can read contacts.",
+                    }
+                ],
+            },
+            "licence_result": {
+                "lender_name": "FlashPesa",
+                "match_status": "not_found",
+                "best_match": None,
+            },
+            "language": "sw",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["verdict"] == "Review the high cost and requested access."
+    assert response.json()["licence_result"]["match_status"] == "listed"
+    assert captured["evidence"]["licence_result"]["match_status"] == "listed"
+    assert captured["language"] == "sw"
+
+
+def test_explain_endpoint_reports_missing_gemini_key(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    response = client.post(
+        "/api/explain",
+        json={
+            "cost_result": {
+                "amount_received": 1000,
+                "total_repaid": 1100,
+                "total_cost": 100,
+                "cost_percent_over_term": 10,
+                "annualised_cost_percent": 100,
+                "risk_level": "very_high",
+            },
+            "scan_result": {
+                "risk_score": 0,
+                "risk_level": "low",
+                "flagged_permissions": [],
+            },
+            "licence_result": {"lender_name": "Unknown test lender"},
+        },
+    )
+
+    assert response.status_code == 503
+    assert "GEMINI_API_KEY" in response.json()["detail"]
+
+
+def test_gemini_rate_limit_allows_ten_requests_per_minute_and_expires_old_entries():
+    main._gemini_requests.clear()
+
+    assert all(main.allow_gemini_request(now=10) for _ in range(10))
+    assert not main.allow_gemini_request(now=11)
+    assert main.allow_gemini_request(now=70)
+
+
+def test_gemini_rate_limit_rejects_before_explanation_request_validation(monkeypatch):
+    monkeypatch.setattr(main, "allow_gemini_request", lambda: False)
+
+    response = client.post("/api/explain")
+
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "60"
 
 
 def test_scan_endpoint_returns_permission_analysis_and_deletes_temporary_apk(
