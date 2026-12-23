@@ -1,67 +1,98 @@
 # Hustler Shield
 
-Hustler Shield is a mobile-first project to help Kenyan borrowers review a
-digital loan offer before installing an app or borrowing. It is an MVP with a
-loan cost calculator, an APK permission review, a lender directory check,
-AI plain-language explanations, and private app reporting. It can be installed
-to a phone's home screen as a progressive web app (PWA).
+Hustler Shield helps Kenyan borrowers check a digital loan app **before**
+installing it or borrowing. It shows what a loan really costs, which risky
+phone permissions an app asks for, and whether the lender appears in the
+Central Bank of Kenya (CBK) digital credit provider directory, then explains
+the combined result in plain English or Kiswahili.
+
+- **Live app:** https://hustler-shield.vercel.app
+- **API:** https://hustler-shield.onrender.com (interactive docs at `/docs`)
+- **Hackathon:** GenHacks 2026, track: AI, Agentic Systems, Cybersecurity, and Dev Tools
+
+The app is mobile-first, works on low-end Android phones, and can be installed
+to the home screen as a progressive web app (PWA).
 
 ## Problem
 
 Loan offers can be difficult to compare when fees are deducted before
-disbursement or when the full repayment cost is unclear. The project aims to
-make the cash received, total repayment, and cost easier to understand, and
-to help people inspect app permissions and check lender names against an
-officially sourced list.
+disbursement or when the full repayment cost is unclear. Some loan apps also
+request access to contacts, SMS, or call logs, and borrowers may not know
+whether a lender appears on an official list.
 
-**Illustrative persona (fictional):** Amina is a market trader considering a
-KES 40,000 offer with KES 4,000 deducted upfront. This illustrative example
-shows why borrowers may want to compare the amount received with the amount
-due. See [docs/personas.md](docs/personas.md) for all four fictional examples.
+**Illustrative persona (fictional):** Amina is a mama mboga in Kisumu
+considering a KES 40,000 offer with KES 4,000 deducted upfront and KES 4,000
+due in fees after 30 days. She receives KES 36,000 but repays KES 44,000, a
+simple annualised cost of 270.4%. See [docs/personas.md](docs/personas.md) for
+all four fictional examples.
 
-These scenarios are fictional and are not interviews or claims about a
-specific lender. They contain no statistics.
+User scenarios are fictional, based on publicly reported patterns in Kenya's
+digital lending market. They are not interviews or claims about a specific
+lender, and they contain no statistics.
 
-## Current status
+## Features
 
-- Implemented: cost calculation API (`POST /api/cost`), health check
-  (`GET /health`), licensed-directory status metadata
-  (`GET /api/licensed-lenders/status`), and a mobile-first React + Vite shell
-  with an English/Swahili cost calculator, APK scanner (`POST /api/scan`),
-  and lender directory check (`POST /api/licence-check`).
-- Gemini-powered explanations are available through `POST /api/explain`.
-  The backend rechecks the supplied lender name against the local directory
-  rather than trusting a client-supplied licence status. Explanations have a
-  shared limit of 10 requests per minute per backend process.
-- App reports (`POST /api/report`): the Report tab lets a borrower describe a
-  loan app's behaviour by choosing issue categories, with optional package,
-  lender name, and details. Reports are stored as JSON lines at
-  `REPORTS_PATH` (default `data/reports.jsonl`, gitignored) for later review;
-  they are not published or shown to other users. Phone numbers and email
-  addresses in the details are redacted server-side, only the submission date
-  (not time) is kept, and reports share a limit of 10 per minute per backend
-  process.
-- PWA: the frontend ships a web app manifest, icons, and a service worker
-  (production builds only) that caches the app shell for offline opening. API
-  responses are never cached.
-- The scanner reads the APK manifest with Androguard and assigns a
-  heuristic permission-risk score only; it is not a malware scan or a
-  guarantee that an app is safe.
-  Uploads are limited to 50 MB, with a shared rate limit of 30 per minute
-  across each backend process.
-- The local provider data was extracted from the supplied directory PDF,
-  updated September 29, 2026. It covers digital credit providers only. A
-  missing match means “Not found in the CBK digital credit provider
-  directory,” not that a provider is illegal. Fuzzy matches are suggestions,
-  not proof of identity. Verify the source is current before relying on it.
+| Tab | What it does | Endpoint |
+| --- | --- | --- |
+| **Cost** | Shows amount received, total repaid, total cost, cost over the term, simple annualised cost, and a colour-coded cost level. Includes a fictional example. | `POST /api/cost` |
+| **Scan** | Reads the permissions declared in an uploaded APK with Androguard and gives a heuristic 0–100 permission-risk score with a plain explanation for each flagged permission. The APK is deleted straight after analysis. | `POST /api/scan` |
+| **Check** | Fuzzy-matches a lender or app name against the CBK digital credit provider directory (updated September 29, 2026), then optionally asks Gemini for a plain-language verdict combining all three results, with official reporting channels. | `POST /api/licence-check`, `POST /api/explain` |
+| **Report** | Lets a borrower privately report a loan app's behaviour by issue category. Phone numbers and emails in the details are removed before saving. Reports are not published. | `POST /api/report` |
+
+Everything is available in English and Kiswahili.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Borrower's phone<br/>React + Vite PWA<br/>on Vercel] -->|HTTPS JSON / APK upload| A[FastAPI backend<br/>on Render]
+    A --> C[Cost calculator]
+    A --> S[APK scanner<br/>Androguard + permission scoring]
+    A --> L[Licence check<br/>rapidfuzz + CBK directory JSON]
+    A --> R[Reports<br/>JSON lines file]
+    A -->|cost, permission and<br/>directory summaries only| G[Google Gemini API]
+```
+
+- The frontend never sees the Gemini key; only the backend calls Gemini.
+- `/api/explain` re-runs the licence check on the server instead of trusting
+  a licence status sent by the browser.
+- Gemini receives the calculated summaries only, never the APK or any report.
+
+## Tools used
+
+- **Backend:** Python 3.13, FastAPI, Pydantic, Androguard, rapidfuzz,
+  google-genai (Gemini), python-dotenv, pytest
+- **Frontend:** React 19, Vite, oxlint; hand-written web app manifest and
+  service worker
+- **Data:** CBK *Directory of Digital Credit Providers* (September 2026),
+  extracted with pypdf into `data/licensed_lenders.json`
+- **Hosting:** Vercel (frontend), Render (backend)
+
+## Screenshots
+
+_Screenshots to be added: Cost result, Scan result, Check with explanation,
+Report form, and the installed app on an Android home screen._
+
+## Safety notes
+
+- The scanner reads declared permissions only. It is a heuristic, not a
+  malware scan, and does not inspect runtime behaviour or verify signatures.
+  Uploads are limited to 50 MB and 30 per minute per backend process.
+- A missing directory match means "Not found in the CBK digital credit
+  provider directory," not that a provider is illegal. Fuzzy matches are
+  suggestions, not proof of identity. The directory covers digital credit
+  providers only; banks, SACCOs, and microfinance institutions are regulated
+  separately.
+- Explanations are limited to 10 per minute and reports to 10 per minute per
+  backend process.
 
 ## Project structure
 
 ```text
-backend/   FastAPI API and tests
-data/      Local reference data (to be sourced and verified)
-docs/      Project documentation and fictional personas
-frontend/  React + Vite mobile-first web app
+backend/   FastAPI API, scanner, licence check, explainer, reports, tests
+data/      CBK directory PDF and extracted JSON
+docs/      Fictional personas
+frontend/  React + Vite PWA
 ```
 
 ## Backend setup (PowerShell)
@@ -109,19 +140,38 @@ backend URL before building.
 
 ## Deployment
 
-- **Frontend (e.g. Vercel):** set `VITE_API_URL` to the backend URL and
-  build with `npm run build` (output in `frontend/dist`). To test the PWA
-  locally, run `npm run build` then `npm run preview`; the service worker is
-  not registered by `npm run dev`.
-- **Backend:** set `CORS_ORIGINS` to a comma-separated list of the exact
-  frontend origins (for example `https://hustler-shield.vercel.app`). If it is
-  unset, the Vercel production origin and the local Vite origins are allowed.
-  Preview deployments use different URLs and must be added explicitly.
-- Reports are written to a local file. On hosts with an ephemeral filesystem,
-  point `REPORTS_PATH` at a persistent volume, or reports will be lost on
-  restart.
+**Backend (Render web service)**
 
-## Privacy and limitations
+| Setting | Value |
+| --- | --- |
+| Root Directory | _(blank: the repository root)_ |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `python -m uvicorn main:app --app-dir backend --host 0.0.0.0 --port $PORT --no-access-log` |
+| Health Check Path | `/health` |
+
+The Python version comes from `.python-version`. Set these environment
+variables: `GEMINI_API_KEY`, `GEMINI_MODEL`, and `CORS_ORIGINS` (exact
+frontend origins, comma-separated, no trailing slash). If `CORS_ORIGINS` is
+unset, `https://hustler-shield.vercel.app` and the local Vite origins are
+allowed. Vercel preview URLs must be added explicitly.
+
+If Root Directory is set to `backend`, use
+`python -m uvicorn main:app --host 0.0.0.0 --port $PORT --no-access-log`
+instead; `backend/requirements.txt` points to the root requirements file.
+
+**Frontend (Vercel)**
+
+Set Root Directory to `frontend` and set `VITE_API_URL` to the backend URL
+(for example `https://hustler-shield.onrender.com`). Vite inlines the value at
+build time, so redeploy after changing it. To test the PWA locally, run
+`npm run build` then `npm run preview`; the service worker is not registered
+by `npm run dev`.
+
+**Hosting notes:** Render's free tier sleeps when idle, so the first request
+can take up to a minute. Its filesystem is ephemeral, so reports saved to
+`REPORTS_PATH` are lost on redeploy unless it points at a persistent disk.
+
+## Privacy
 
 APK uploads are read in 1 MiB chunks into a temporary disk file while the
 manifest is analyzed, then deleted on success or error. The endpoint does not
@@ -154,8 +204,34 @@ Loan cost calculations are estimates based only on the entered amounts and
 use simple annualisation; they do not include unentered charges, late fees,
 rollover fees, instalments, or compounding.
 
+## Limitations
+
+- Cost estimates use only the entered amounts and simple annualisation; late
+  fees, rollover fees, instalments, and compounding are not modelled.
+- The permission score is heuristic and reads the manifest only.
+- The lender directory is a local snapshot and must be refreshed manually when
+  CBK publishes a new list.
+- AI explanations can be wrong; the app shows the underlying results next to
+  them.
+- Reports are stored in a local file and lost on Render redeploys.
+- Rate limits are per backend process and kept in memory.
+
+## Future work
+
+- Persistent report storage (for example Supabase or a managed database) with
+  a review workflow.
+- Instalment and rollover modelling in the cost calculator.
+- Look up apps by name or Play Store link instead of requiring an APK.
+- Automatic checks for a newer CBK directory.
+- Usability testing with real borrowers and Kiswahili review by native
+  speakers.
+
 ## Fictional examples
 
 All people and quotes in [docs/personas.md](docs/personas.md) are explicitly
 labeled **Illustrative persona (fictional)**. They are for demo and usability
 testing only and do not represent real borrowers or interviews.
+
+## Licence
+
+[MIT](LICENSE)

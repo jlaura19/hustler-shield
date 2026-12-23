@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { apiUrl } from './api.js'
 
@@ -349,6 +349,22 @@ function App() {
   const [reportLoading, setReportLoading] = useState(false)
   const [reportError, setReportError] = useState('')
   const [reportReceipt, setReportReceipt] = useState(null)
+  // One live region that is always on the page: screen readers reliably read
+  // updates to an existing region, but often skip regions that appear with content.
+  const [announcement, setAnnouncement] = useState('')
+  const mainRef = useRef(null)
+  const isFirstRender = useRef(true)
+
+  // Move focus to the new screen after a tab change so keyboard and screen-reader
+  // users start at its content instead of staying on the bottom navigation.
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
+    mainRef.current?.focus()
+    window.scrollTo(0, 0)
+  }, [activeTab])
   const t = copy[language]
 
   useEffect(() => {
@@ -437,6 +453,9 @@ function App() {
         throw new Error(t.apiError)
       }
       setResult(data)
+      setAnnouncement(
+        `${t.receive} ${formatKes(data.amount_received, language)} ${t.repay} ${formatKes(data.total_repaid, language)}. ${t.risk[data.risk_level]}.`,
+      )
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : t.apiError)
     } finally {
@@ -501,6 +520,9 @@ function App() {
         throw new Error(t.scanError)
       }
       setScanResult(data)
+      setAnnouncement(
+        `${t.scanScore}: ${data.risk_score}/100. ${t.permissionRisk[data.risk_level] || ''}`,
+      )
     } catch (requestError) {
       setScanError(requestError instanceof Error ? requestError.message : t.scanError)
     } finally {
@@ -536,6 +558,13 @@ function App() {
         throw new Error(t.lenderCheckError)
       }
       setLicenceResult(data)
+      setAnnouncement(
+        data.match_status === 'listed'
+          ? t.listedStatus
+          : data.match_status === 'possible_match'
+            ? t.possibleStatus
+            : t.notFoundStatus,
+      )
     } catch (requestError) {
       setLicenceError(requestError instanceof Error ? requestError.message : t.lenderCheckError)
     } finally {
@@ -572,6 +601,7 @@ function App() {
         throw new Error(t.explainError)
       }
       setExplanation(data.verdict)
+      setAnnouncement(t.explanationTitle)
     } catch (requestError) {
       setExplanationError(
         requestError instanceof Error ? requestError.message : t.explainError,
@@ -635,6 +665,7 @@ function App() {
       const data = await response.json()
       if (typeof data.id !== 'string') throw new Error(t.reportError)
       setReportReceipt(data)
+      setAnnouncement(`${t.reportThanks}. ${t.reportReference}: ${data.id}`)
       setReport(emptyReport)
     } catch (requestError) {
       setReportError(requestError instanceof Error ? requestError.message : t.reportError)
@@ -675,7 +706,8 @@ function App() {
         </div>
       </header>
 
-      <main id="main-content">
+      <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
+      <main id="main-content" ref={mainRef} tabIndex={-1}>
         {activeTab === 'cost' ? (
           <>
             <section className="intro">
@@ -789,7 +821,7 @@ function App() {
             </section>
 
             {result && (
-              <section className={`result-card risk-${riskLevel}`} aria-live="polite">
+              <section className={`result-card risk-${riskLevel}`}>
                 <div className="result-heading">
                   <div>
                     <p className="result-kicker">{t.receive}</p>
@@ -875,7 +907,7 @@ function App() {
               </p>
             )}
             {scanResult && (
-              <section className={`scan-result risk-${scanResult.risk_level}`} aria-live="polite">
+              <section className={`scan-result risk-${scanResult.risk_level}`}>
                 <h2>{t.scanResult}: {scanResult.app_name}</h2>
                 {scanResult.package_name && <p className="package-name">{scanResult.package_name}</p>}
                 <p className="scan-score">
@@ -961,7 +993,7 @@ function App() {
             )}
 
             {licenceResult && (
-              <section className="directory-status licence-result" aria-live="polite">
+              <section className="directory-status licence-result">
                 <strong>
                   {licenceResult.match_status === 'listed'
                     ? t.listedStatus
@@ -1023,7 +1055,7 @@ function App() {
                       <p className="error-message" role="alert">{explanationError}</p>
                     )}
                     {explanation && (
-                      <div className="explanation-box" aria-live="polite">
+                      <div className="explanation-box">
                         <strong>{t.explanationTitle}</strong>
                         <p>{explanation}</p>
                       </div>
