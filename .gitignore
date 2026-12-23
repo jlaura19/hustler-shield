@@ -6,3 +6,4 @@ dist/
 .pytest_cache/
 *.apk
 data/test-apks/
+data/reports.jsonl

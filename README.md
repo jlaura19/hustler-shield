@@ -1,8 +1,10 @@
 # Hustler Shield
 
 Hustler Shield is a mobile-first project to help Kenyan borrowers review a
-digital loan offer before installing an app or borrowing. It is an early MVP;
-it includes a loan cost calculator and an APK permission review.
+digital loan offer before installing an app or borrowing. It is an MVP with a
+loan cost calculator, an APK permission review, a lender directory check,
+AI plain-language explanations, and private app reporting. It can be installed
+to a phone's home screen as a progressive web app (PWA).
 
 ## Problem
 
@@ -31,7 +33,17 @@ specific lender. They contain no statistics.
   The backend rechecks the supplied lender name against the local directory
   rather than trusting a client-supplied licence status. Explanations have a
   shared limit of 10 requests per minute per backend process.
-- Planned: PWA installability and app reporting. Report remains a placeholder.
+- App reports (`POST /api/report`): the Report tab lets a borrower describe a
+  loan app's behaviour by choosing issue categories, with optional package,
+  lender name, and details. Reports are stored as JSON lines at
+  `REPORTS_PATH` (default `data/reports.jsonl`, gitignored) for later review;
+  they are not published or shown to other users. Phone numbers and email
+  addresses in the details are redacted server-side, only the submission date
+  (not time) is kept, and reports share a limit of 10 per minute per backend
+  process.
+- PWA: the frontend ships a web app manifest, icons, and a service worker
+  (production builds only) that caches the app shell for offline opening. API
+  responses are never cached.
 - The scanner reads the APK manifest with Androguard and assigns a
   heuristic permission-risk score only; it is not a malware scan or a
   guarantee that an app is safe.
@@ -94,6 +106,20 @@ npm run dev
 Vite serves the app at `http://localhost:5173` and proxies `/api` requests to
 the local backend. For a deployed frontend, set `VITE_API_BASE_URL` to the
 backend URL before building.
+
+## Deployment
+
+- **Frontend (e.g. Vercel):** set `VITE_API_BASE_URL` to the backend URL and
+  build with `npm run build` (output in `frontend/dist`). To test the PWA
+  locally, run `npm run build` then `npm run preview`; the service worker is
+  not registered by `npm run dev`.
+- **Backend:** set `CORS_ORIGINS` to a comma-separated list of the exact
+  frontend origins (for example `https://hustler-shield.vercel.app`). If it is
+  unset, the Vercel production origin and the local Vite origins are allowed.
+  Preview deployments use different URLs and must be added explicitly.
+- Reports are written to a local file. On hosts with an ephemeral filesystem,
+  point `REPORTS_PATH` at a persistent volume, or reports will be lost on
+  restart.
 
 ## Privacy and limitations
 
