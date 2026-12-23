@@ -485,6 +485,89 @@
   color: #69786e;
 }
 
+.check-card {
+  align-content: start;
+  justify-items: stretch;
+}
+
+.check-card > .section-icon,
+.check-card > .eyebrow,
+.check-card > h1 {
+  justify-self: start;
+}
+
+.check-card h1 {
+  font-size: 25px;
+  letter-spacing: -0.8px;
+  line-height: 1.25;
+}
+
+.check-form {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+.text-input {
+  width: 100%;
+  min-height: 47px;
+  padding: 0 12px;
+  border: 1px solid #dfe7dd;
+  border-radius: 11px;
+  background: #fbfcfa;
+  color: #18271e;
+  font: inherit;
+}
+
+.text-input:focus-visible {
+  border-color: #4e8060;
+  outline: 3px solid rgb(78 128 96 / 12%);
+}
+
+.provider-match {
+  display: grid;
+  gap: 5px;
+}
+
+.provider-match p {
+  margin: 0;
+}
+
+.licence-result ul {
+  margin: 5px 0 0;
+  padding-left: 20px;
+}
+
+.explanation-actions {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e1e9dd;
+}
+
+.explanation-actions .example-button {
+  justify-self: start;
+}
+
+.explain-help {
+  margin: 0;
+  color: #718076;
+  font-size: 11px;
+}
+
+.explanation-box {
+  padding: 12px;
+  border-radius: 10px;
+  background: #edf5e6;
+  color: #34443a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.explanation-box p {
+  margin: 5px 0 0;
+}
+
 .scan-card {
   align-content: start;
   justify-items: stretch;
@@ -684,4 +767,71 @@
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.report-form {
+  width: 100%;
+}
+
+.report-form > .example-button {
+  justify-self: start;
+}
+
+.text-area {
+  min-height: 104px;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.issue-list {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0;
+  padding: 0;
+  border: 0;
+}
+
+.issue-list legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: #34443a;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.issue-option {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #dfe7dd;
+  border-radius: 11px;
+  background: #fbfcfa;
+  color: #26372c;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.issue-option:has(input:checked) {
+  border-color: #4e8060;
+  background: #eef5ec;
+}
+
+.issue-option input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: #3e8054;
+}
+
+.report-receipt .example-button {
+  justify-self: start;
+}
+
+.report-receipt code {
+  font-weight: 700;
+  letter-spacing: 0.5px;
 }
