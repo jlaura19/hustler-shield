@@ -25,11 +25,13 @@ specific lender. They contain no statistics.
 - Implemented: cost calculation API (`POST /api/cost`), health check
   (`GET /health`), licensed-directory status metadata
   (`GET /api/licensed-lenders/status`), and a mobile-first React + Vite shell
-  with an English/Swahili cost calculator and APK scanner
-  (`POST /api/scan`).
-- Planned: PWA installability, lender-name matching, optional AI explanation,
-  and app reporting. Check and Report currently show their available
-  directory information or a placeholder.
+  with an English/Swahili cost calculator, APK scanner (`POST /api/scan`),
+  and lender directory check (`POST /api/licence-check`).
+- Gemini-powered explanations are available through `POST /api/explain`.
+  The backend rechecks the supplied lender name against the local directory
+  rather than trusting a client-supplied licence status. Explanations have a
+  shared limit of 10 requests per minute per backend process.
+- Planned: PWA installability and app reporting. Report remains a placeholder.
 - The scanner reads the APK manifest with Androguard and assigns a
   heuristic permission-risk score only; it is not a malware scan or a
   guarantee that an app is safe.
@@ -38,8 +40,8 @@ specific lender. They contain no statistics.
 - The local provider data was extracted from the supplied directory PDF,
   updated September 29, 2026. It covers digital credit providers only. A
   missing match means “Not found in the CBK digital credit provider
-  directory,” not that a provider is illegal. Verify the source is current
-  before relying on the list.
+  directory,” not that a provider is illegal. Fuzzy matches are suggestions,
+  not proof of identity. Verify the source is current before relying on it.
 
 ## Project structure
 
@@ -59,8 +61,14 @@ py -3.11 -m venv .venv
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
 python -m uvicorn main:app --reload --app-dir backend --no-access-log
 ```
+
+Add your Gemini API key to the local `.env` file as `GEMINI_API_KEY`. The key
+is used only by the backend and must never be added to frontend code or
+committed. The default model is configured by `GEMINI_MODEL` in `.env.example`.
 
 In another PowerShell window, run the tests:
 
@@ -100,7 +108,10 @@ check its retention and privacy settings before deploying. The upload limit
 is shared across all requests handled by each backend process; separate worker
 processes maintain separate limits. The scanner reports permissions declared
 in the manifest; its permission scoring is heuristic only, not a malware scan.
-It does not inspect runtime behavior or verify an APK signature.
+It does not inspect runtime behavior or verify an APK signature. When requested, Gemini receives the calculated loan summary, permission
+summary, and locally checked directory result—not the APK itself. AI text can
+still be wrong; use it as a
+plain-language aid and check important facts against the displayed results.
 
 To create a safe test APK, create a tiny Android app you control in Android
 Studio, add a test permission such as
