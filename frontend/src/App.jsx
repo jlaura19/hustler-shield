@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import { apiUrl } from './api.js'
 
 const exampleLoan = {
   principal: '40000',
@@ -349,7 +350,6 @@ function App() {
   const [reportError, setReportError] = useState('')
   const [reportReceipt, setReportReceipt] = useState(null)
   const t = copy[language]
-  const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
   useEffect(() => {
     document.documentElement.lang = language
@@ -363,7 +363,7 @@ function App() {
       setDirectoryLoading(true)
       setDirectoryError('')
       try {
-        const response = await fetch(`${apiBaseUrl}/api/licensed-lenders/status`)
+        const response = await fetch(apiUrl('/api/licensed-lenders/status'))
         if (!response.ok) throw new Error(t.directoryError)
         const data = await response.json()
         if (
@@ -391,7 +391,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [activeTab, apiBaseUrl, t.directoryError])
+  }, [activeTab, t.directoryError])
 
   async function calculate(values) {
     const loan = {
@@ -422,7 +422,7 @@ function App() {
     setResult(null)
 
     try {
-      const response = await fetch(`${apiBaseUrl}/api/cost`, {
+      const response = await fetch(apiUrl('/api/cost'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(loan),
@@ -484,7 +484,7 @@ function App() {
     body.append('file', scanFile)
 
     try {
-      const response = await fetch(`${apiBaseUrl}/api/scan`, {
+      const response = await fetch(apiUrl('/api/scan'), {
         method: 'POST',
         body,
       })
@@ -522,7 +522,7 @@ function App() {
     setExplanation('')
     setExplanationError('')
     try {
-      const response = await fetch(`${apiBaseUrl}/api/licence-check`, {
+      const response = await fetch(apiUrl('/api/licence-check'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ lender_name: name }),
@@ -550,7 +550,7 @@ function App() {
     setExplanationError('')
     setExplanation('')
     try {
-      const response = await fetch(`${apiBaseUrl}/api/explain`, {
+      const response = await fetch(apiUrl('/api/explain'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -625,7 +625,7 @@ function App() {
         const value = report[key].trim()
         if (value) payload[key] = value
       }
-      const response = await fetch(`${apiBaseUrl}/api/report`, {
+      const response = await fetch(apiUrl('/api/report'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
