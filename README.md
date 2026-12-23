@@ -104,12 +104,12 @@ npm run dev
 ```
 
 Vite serves the app at `http://localhost:5173` and proxies `/api` requests to
-the local backend. For a deployed frontend, set `VITE_API_BASE_URL` to the
+the local backend. For a deployed frontend, set `VITE_API_URL` to the
 backend URL before building.
 
 ## Deployment
 
-- **Frontend (e.g. Vercel):** set `VITE_API_BASE_URL` to the backend URL and
+- **Frontend (e.g. Vercel):** set `VITE_API_URL` to the backend URL and
   build with `npm run build` (output in `frontend/dist`). To test the PWA
   locally, run `npm run build` then `npm run preview`; the service worker is
   not registered by `npm run dev`.
