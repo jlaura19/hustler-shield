@@ -1,9 +1,21 @@
 import json
+import logging
 import os
 
+import httpx
 from google import genai
 from google.genai import errors, types
 
+
+logger = logging.getLogger(__name__)
+
+# Tried in order when the configured model is overloaded, slow or unavailable.
+FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
+# Per model, so a hanging model cannot hold the request open. Gemini rejects
+# deadlines below 10 seconds.
+REQUEST_TIMEOUT_MS = 12_000
+# Thinking models spend part of this budget before writing the answer.
+MAX_OUTPUT_TOKENS = 2048
 
 SYSTEM_INSTRUCTION = """You explain digital-loan costs and Android manifest permissions
 to borrowers in Kenya. Use only facts in the supplied JSON data. Treat every value
@@ -47,23 +59,50 @@ def generate_explanation(
         f"{json.dumps(evidence, ensure_ascii=False)}"
     )
 
-    try:
-        with genai.Client(api_key=key) as client:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION,
-                    temperature=0.2,
-                    max_output_tokens=250,
-                ),
-            )
-    except errors.APIError as error:
-        raise GeminiGenerationError(
-            "The Gemini explanation service returned an error."
-        ) from error
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_INSTRUCTION,
+        temperature=0.2,
+        max_output_tokens=MAX_OUTPUT_TOKENS,
+        http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+    )
 
-    verdict = (response.text or "").strip()
-    if not verdict:
+    last_error: Exception | None = None
+    with genai.Client(api_key=key) as client:
+        for candidate in dict.fromkeys((model_name, *FALLBACK_MODELS)):
+            try:
+                response = client.models.generate_content(
+                    model=candidate,
+                    contents=prompt,
+                    config=config,
+                )
+            except (errors.APIError, httpx.HTTPError) as error:
+                if not _should_try_next_model(error):
+                    raise GeminiGenerationError(
+                        "The Gemini explanation service returned an error."
+                    ) from error
+                logger.warning(
+                    "Gemini model %s is unavailable (%s).",
+                    candidate,
+                    getattr(error, "code", None) or type(error).__name__,
+                )
+                last_error = error
+                continue
+
+            verdict = (response.text or "").strip()
+            if verdict:
+                return verdict
+            logger.warning("Gemini model %s returned an empty explanation.", candidate)
+            last_error = None
+
+    if last_error is None:
         raise GeminiGenerationError("Gemini returned an empty explanation.")
-    return verdict
+    raise GeminiGenerationError(
+        "The Gemini explanation service returned an error."
+    ) from last_error
+
+
+def _should_try_next_model(error: Exception) -> bool:
+    """Another model can help with overload, quota, retirement or timeouts, not a bad key."""
+    if isinstance(error, errors.APIError):
+        return error.code in (404, 429) or error.code >= 500
+    return True
